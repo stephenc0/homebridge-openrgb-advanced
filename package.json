@@ -1,7 +1,7 @@
 {
   "displayName": "Homebridge OpenRGB Advanced",
   "name": "homebridge-openrgb-advanced",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "license": "Apache-2.0",
   "author": "stephenc0",
   "homepage": "https://github.com/stephenc0/homebridge-openrgb-advanced#readme",
@@ -34,6 +34,7 @@
     "lint": "eslint src/**.ts --max-warnings=0",
     "watch": "npm run build && npm link && nodemon",
     "build": "rimraf ./dist && tsc",
+    "test": "node test/accessory.mjs",
     "prepare": "npm run build",
     "prepublishOnly": "npm run lint && npm run build"
   },

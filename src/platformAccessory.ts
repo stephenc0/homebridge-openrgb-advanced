@@ -86,6 +86,26 @@ export class OpenRgbPlatformAccessory {
     // enable Adaptive Lighting (automatic color temperature scheduling by Apple Home)
     this.adaptiveLightingController = new this.platform.api.hap.AdaptiveLightingController(this.service);
     this.accessory.configureController(this.adaptiveLightingController);
+
+    // Correct a color saved before hue and saturation followed the color temperature
+    if (this.useColorTemp) {
+      this.syncColorToTemperature();
+    }
+  }
+
+  /**
+   * Sets hue and saturation to match the color temperature. HomeKit expects this of any light with both,
+   * and otherwise keeps showing the previous color.
+   */
+  private syncColorToTemperature() {
+    const { Hue, Saturation } = this.platform.Characteristic;
+    const { hue, saturation } = this.platform.api.hap.ColorUtils.colorTemperatureToHueAndSaturation(this.states.ColorTemperature);
+    this.states.Hue = hue;
+    this.states.Saturation = saturation;
+    // updateCharacteristic does not run the set handlers, so this leaves Adaptive Lighting on
+    this.service.updateCharacteristic(Hue, hue);
+    this.service.updateCharacteristic(Saturation, saturation);
+    this.persistState();
   }
 
   /** Persists the current in-memory state to the accessory context so it survives restarts. */
@@ -177,7 +197,7 @@ export class OpenRgbPlatformAccessory {
   async setColorTemperature(value: CharacteristicValue) {
     this.states.ColorTemperature = value as number;
     this.useColorTemp = true;
-    this.persistState();
+    this.syncColorToTemperature();
     // Only push to LEDs if the light is actually on — adaptive lighting fires
     // on startup before On/Brightness state is populated, which would black out LEDs.
     if (this.states.On) {
